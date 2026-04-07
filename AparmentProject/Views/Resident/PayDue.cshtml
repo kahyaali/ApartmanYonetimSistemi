@@ -1,0 +1,82 @@
+﻿@model AparmentProject.Models.Dues
+@{
+    ViewData["Title"] = "Güvenli Ödeme";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-dark text-white text-center py-3 rounded-top-4">
+                    <h4 class="mb-0"><i class="fa-solid fa-shield-halved me-2 text-warning"></i>Güvenli Ödeme Paneli</h4>
+                </div>
+                <div class="card-body p-4">
+                    @* Ödeme Özeti *@
+                    <div class="alert alert-info border-0 text-center mb-4">
+                        <small class="d-block text-uppercase fw-bold">Ödenecek Tutar</small>
+                        <h2 class="fw-bold mb-0">@Model.TotalAmount.ToString("C2")</h2>
+                        @* BURAYI DÜZELTTİK: Month/Year yerine Description kullanıyoruz *@
+                        <p class="mb-0 small text-muted">@Model.Description</p>
+                    </div>
+
+                    @* Kredi Kartı Formu *@
+                    <form asp-action="ProcessPayment" method="post">
+                        <input type="hidden" name="dueId" value="@Model.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary text-uppercase">Kart Üzerindeki İsim</label>
+                            <input type="text" class="form-control form-control-lg" placeholder="Ad Soyad" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary text-uppercase">Kart Numarası</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-credit-card"></i></span>
+                                <input type="text" name="cardNumber" class="form-control form-control-lg border-start-0" 
+                                       placeholder="0000 0000 0000 0000" maxlength="19" required />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary text-uppercase">Son Kullanma</label>
+                                <input type="text" name="expiry" class="form-control form-control-lg text-center" 
+                                       placeholder="AA/YY" maxlength="5" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary text-uppercase">CVV / CVC</label>
+                                <input type="password" name="cvv" class="form-control form-control-lg text-center" 
+                                       placeholder="***" maxlength="3" required />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-lg w-100 mt-4 shadow-sm fw-bold">
+                            <i class="fa-solid fa-lock me-2"></i> @Model.TotalAmount.ToString("C2") Öde
+                        </button>
+                    </form>
+                </div>
+                
+                @* Logo ve Alt Kısım Aynı *@
+                <div class="card-footer bg-light text-center py-3 rounded-bottom-4">
+                    <div class="d-flex justify-content-center gap-3 grayscale">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/2560px-Visa_Inc._logo.svg.png" height="15" alt="Visa">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/1280px-Mastercard-logo.svg.png" height="15" alt="Mastercard">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/PayPal.svg/1200px-PayPal.svg.png" height="15" alt="Paypal">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-3">
+                <a href="javascript:history.back()" class="text-decoration-none text-secondary small">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Vazgeç ve Geri Dön
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .grayscale img { filter: grayscale(100%); opacity: 0.6; transition: 0.3s; }
+    .grayscale img:hover { filter: grayscale(0%); opacity: 1; }
+    .form-control:focus { border-color: #198754; box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.1); }
+</style>

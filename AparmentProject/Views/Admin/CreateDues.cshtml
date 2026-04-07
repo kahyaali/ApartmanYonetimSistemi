@@ -1,0 +1,145 @@
+﻿@model Dues
+
+<div class="container mt-4">
+    <div class="col-md-8 mx-auto shadow card border-0">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fa fa-plus me-2"></i>Yeni Aidat / Borç Tanımla</h5>
+        </div>
+        <div class="card-body p-4">
+            <form asp-action="CreateDues" method="post" id="createDuesForm">
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Bina Sakini</label>
+                    <select asp-for="ResidentId" id="residentSelect" class="form-select border-primary"
+                            asp-items="@(new SelectList(ViewBag.Residents, "Id", "FullName", Model.ResidentId))"
+                            required onchange="loadRemainingDebt(this.value)">
+                        <option value="">-- Sakin Seçin --</option>
+                    </select>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-primary">Aidat Yılı</label>
+                        <select asp-for="DuesYear" class="form-select border-primary">
+                            @for (int i = DateTime.Now.Year - 1; i <= DateTime.Now.Year + 2; i++)
+                            {
+                                <option value="@i" selected="@(i == DateTime.Now.Year)">@i</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-primary">Aidat Ayı</label>
+                        <select asp-for="DuesMonth" class="form-select border-primary">
+                            @for (int i = 1; i <= 12; i++)
+                            {
+                                <option value="@i" selected="@(i == DateTime.Now.Month)">
+                                    @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(i)
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Toplam Tutar (Borç)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">₺</span>
+                            <input type="text"
+                                   id="TotalAmountInput"
+                                   name="TotalAmount"
+                                   class="form-control bg-white fw-bold"
+                                   value="@Model.TotalAmount.ToString("F2").Replace(".", ",")"
+                                   placeholder="0,00"
+                                   required />
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Şu An Ödenen (TL)</label>
+                        <div class="input-group">
+                            <span class="input-group-text text-success bg-light">₺₺</span>
+                            <input type="text"
+                                   id="PaidAmountInput"
+                                   name="PaidAmount"
+                                   class="form-control bg-white fw-bold"
+                                   value="@Model.PaidAmount.ToString("F2").Replace(".", ",")"
+                                   placeholder="0,00" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-2">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Son Ödeme Tarihi</label>
+                        <input asp-for="DueDate" type="date" class="form-control"
+                               value="@(Model.DueDate == default ? DateTime.Now.AddDays(7).ToString("yyyy-MM-dd") : Model.DueDate.ToString("yyyy-MM-dd"))" required />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">İşlem Tarihi</label>
+                        <input asp-for="PaymentDate" type="date" class="form-control"
+                               value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Açıklama</label>
+                    @* Açıklama boş kalmasın diye varsayılan değer verdik *@
+                    <textarea asp-for="Description" class="form-control" rows="2" placeholder="Açıklama giriniz...">@(string.IsNullOrEmpty(Model.Description) ? "Aidat Kaydı" : Model.Description)</textarea>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-success fw-bold flex-grow-1 py-2 shadow-sm">
+                        <i class="fa fa-save me-1"></i> Kaydı Tamamla (Ekle)
+                    </button>
+                    <a asp-action="DuesList" class="btn btn-outline-secondary px-4">Vazgeç</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Sadece sayı ve ayraç girişine izin ver
+            $('#TotalAmountInput, #PaidAmountInput').on('input', function() {
+                this.value = this.value.replace(/[^0-9.,]/g, '');
+            });
+
+            $('#createDuesForm').on('submit', function() {
+                function cleanNumberForServer(val) {
+                    if (!val) return "0";
+                    
+                    let str = val.toString().trim();
+                    
+                    // Eğer hem nokta hem virgül varsa (1.500,00), noktaları (binlik) temizle
+                    if (str.includes(',') && str.includes('.')) {
+                        str = str.replace(/\./g, '');
+                    }
+                    
+                    // Virgülü noktaya çevir (1500,00 -> 1500.00)
+                    str = str.replace(',', '.');
+                    
+                    // C# Double/Decimal Parse için en temiz hali
+                    let num = parseFloat(str);
+                    return isNaN(num) ? "0" : num.toString().replace(',', '.');
+                }
+
+                $('#TotalAmountInput').val(cleanNumberForServer($('#TotalAmountInput').val()));
+                $('#PaidAmountInput').val(cleanNumberForServer($('#PaidAmountInput').val()));
+                
+                // Description NULL gitmesin diye kontrol
+                if($('#Description').val().trim() === "") {
+                    $('#Description').val("Aidat Kaydı");
+                }
+            });
+        });
+
+        function loadRemainingDebt(residentId) {
+            if(residentId) {
+                window.location.href = '/Admin/CreateDues?residentId=' + residentId;
+            }
+        }
+    </script>
+}

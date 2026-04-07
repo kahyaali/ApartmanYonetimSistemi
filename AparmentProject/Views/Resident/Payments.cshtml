@@ -1,0 +1,138 @@
+﻿@using System.Linq
+@model IEnumerable<IGrouping<dynamic, AparmentProject.Models.Dues>>
+
+<div class="container-fluid mt-4 px-0">
+    @* --- FİLTRELEME PANELİ --- *@
+    <div class="card mb-3 mx-3 shadow-sm border-0">
+        <div class="card-body bg-light">
+            <form method="get" asp-action="Payments" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary">Yıl Seçin</label>
+                    <select name="year" class="form-select shadow-sm">
+                        @foreach (int y in ViewBag.Years)
+                        {
+                            <option value="@y" selected="@(y == ViewBag.SelectedYear)">@y Yılı</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary">Ay Seçin</label>
+                    <select name="month" class="form-select shadow-sm">
+                        <option value="0" selected="@(ViewBag.SelectedMonth == 0)">Tüm Aylar</option>
+                        @for (int i = 1; i <= 12; i++)
+                        {
+                            <option value="@i" selected="@(i == ViewBag.SelectedMonth)">
+                                @(new DateTime(2026, i, 1).ToString("MMMM"))
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100 shadow-sm">
+                        <i class="fa fa-filter me-2"></i>Sorgula
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* --- TABLO KISMI --- *@
+    <div class="card shadow-sm border-0 rounded-0">
+        <div class="card-header bg-primary text-white py-3">
+            <h4 class="mb-0 ms-3"><i class="fa fa-file-invoice-dollar me-2"></i>Ödeme Kayıtları</h4>
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.Any())
+            {
+                <div class="p-5 text-center">
+                    <i class="fa fa-calendar-times fa-3x text-light mb-3"></i>
+                    <p class="text-muted">Seçilen döneme ait herhangi bir kayıt bulunamadı.</p>
+                </div>
+            }
+
+            @foreach (var monthGroup in Model)
+            {
+                var firstItem = monthGroup.First();
+                
+                // KANKA BURASI ÖNEMLİ: O ayın ana borcunu (Aidat tutarını) en baştan buluyoruz
+                var monthlyMainDebt = monthGroup.Where(x => x.TotalAmount > 0).Sum(x => x.TotalAmount);
+                var monthlyTotalPaid = monthGroup.Sum(x => x.PaidAmount);
+                var monthlyBalance = monthlyMainDebt - monthlyTotalPaid;
+
+                <div class="bg-light p-3 border-bottom d-flex justify-content-between align-items-center">
+                    <span class="fw-bold fs-5 ms-2 text-dark text-uppercase">
+                        <i class="fa-regular fa-calendar-check me-2 text-primary"></i>
+                        @firstItem.DueDate.ToString("MMMM yyyy")
+                    </span>
+                    
+                    <div>
+                        @if (monthlyBalance <= 0)
+                        {
+                            <span class="badge bg-success px-4 py-2 me-3 shadow-sm"><i class="fa fa-check me-1"></i>BU AY KAPANDI</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger px-4 py-2 me-3 shadow-sm">AYLIK KALAN: @monthlyBalance.ToString("C2")</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-dark small">
+                            <tr>
+                                <th class="ps-4" style="width: 30%;">Açıklama / İşlem</th>
+                                <th class="text-end">Borç (Tahakkuk)</th>
+                                <th class="text-end">Ödenen (Tahsilat)</th>
+                                <th class="text-end text-info">Kalan Borç</th>
+                                <th class="text-center">İşlem Tarihi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                decimal currentRunningBalance = 0;
+                                // İlk satır her zaman borç olduğu için bakiyeyi borçla başlatıyoruz
+                                currentRunningBalance = monthlyMainDebt;
+                            }
+                            @foreach (var item in monthGroup.OrderBy(x => x.Id))
+                            {
+                                // Eğer bu bir ödeme satırıysa bakiyeden düşüyoruz
+                                if (item.PaidAmount > 0) { currentRunningBalance -= item.PaidAmount; }
+                                
+                                <tr>
+                                    <td class="ps-4">
+                                        @if (item.TotalAmount > 0)
+                                        {
+                                            <span class="fw-bold text-dark"><i class="fa fa-file-invoice me-2 text-primary"></i>@item.Description</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small ms-3"><i class="fa fa-arrow-right me-1 text-success"></i> @item.Description</span>
+                                        }
+                                    </td>
+                                    
+                                    @* KANKA İSTEDİĞİN YER BURASI: Satır ne olursa olsun o ayın ana borcunu yazıyoruz *@
+                                    <td class="text-end text-danger fw-bold">
+                                        @monthlyMainDebt.ToString("C2")
+                                    </td>
+                                    
+                                    <td class="text-end text-success fw-bold">
+                                        @(item.PaidAmount > 0 ? "+ " + item.PaidAmount.ToString("C2") : "-")
+                                    </td>
+                                    
+                                    <td class="text-end fw-bold">
+                                        @currentRunningBalance.ToString("C2")
+                                    </td>
+                                    
+                                    <td class="text-center small">
+                                        @(item.PaymentDate?.ToString("dd.MM.yyyy") ?? item.DueDate.ToString("dd.MM.yyyy"))
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

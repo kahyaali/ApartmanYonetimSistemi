@@ -1,0 +1,190 @@
+﻿@model List<AparmentProject.Models.Expense>
+
+@Html.AntiForgeryToken()
+
+<div class="card shadow border-0 mt-4">
+    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fa fa-list-alt me-2"></i>Apartman Gider Kayıtları</h5>
+        <div>
+            <button type="button" id="btnDeleteSelected" class="btn btn-dark btn-sm fw-bold shadow-sm me-2" style="display:none;">
+                <i class="fa fa-trash-alt me-1"></i> Seçilenleri Sil
+            </button>
+            <a href="/Expense/Create" class="btn btn-light btn-sm text-danger fw-bold shadow-sm">+ Yeni Gider</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="expenseTable" class="table table-hover align-middle w-100 shadow-sm border">
+                <thead class="table-light text-nowrap">
+                    <tr>
+                        <th class="no-export text-center" style="width: 20px;">
+                            <input type="checkbox" id="selectAll" class="form-check-input" />
+                        </th>
+                        <th>İş Türü</th>
+                        <th>Firma Adı</th>
+                        <th>Yetkili</th>
+                        <th>Telefon</th>
+                        <th>E-Posta</th>
+                        <th>Açıklama</th>
+                        <th class="text-end">Tutar</th>
+                        <th class="text-center">Tarih</th>
+                        <th class="text-center no-export">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input selectItem" value="@item.Id" />
+                            </td>
+                            <td class="fw-bold">@item.WorkType</td>
+                            <td>@(item.CompanyName ?? "-")</td>
+                            <td>@(item.ContactName ?? "-")</td>
+                            <td>@(item.CompanyPhone ?? "-")</td>
+                            <td>@(item.CompanyEmail ?? "-")</td>
+                            <td><small class="text-muted">@(item.Description ?? "-")</small></td>
+                            <td class="text-end text-danger fw-bold">@item.Amount.ToString("N2") ₺</td>
+                            <td class="text-center small">@item.Date.ToString("dd.MM.yyyy")</td>
+                            <td class="text-center">
+                                <div class="btn-group">
+                                    <a href="/Expense/EditExpense/@item.Id" class="btn btn-outline-warning btn-sm shadow-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    <button type="button" onclick="deleteExpense(@item.Id, '@item.WorkType')" class="btn btn-outline-danger btn-sm shadow-sm">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css">
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        $(document).ready(function () {
+        var table = $('#expenseTable').DataTable({
+        dom: 'Bfrtip',
+        buttons: [
+        {
+        extend: 'excelHtml5',
+        text: '<i class="fa fa-file-excel me-1"></i> Excel',
+        className: 'btn btn-success btn-sm mb-3',
+        exportOptions: { columns: ':not(.no-export)' }
+        },
+        {
+        extend: 'pdfHtml5',
+        text: '<i class="fa fa-file-pdf me-1"></i> PDF',
+        className: 'btn btn-danger btn-sm mb-3',
+        orientation: 'landscape',
+        pageSize: 'A4',
+        exportOptions: { columns: ':not(.no-export)' },
+        customize: function (doc) {
+        doc.defaultStyle.fontSize = 8;
+        doc.content[1].table.widths = ['12%', '12%', '12%', '10%', '15%', '15%', '12%', '12%'];
+        }
+        }
+        ],
+        language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/tr.json' },
+        order: [[8, "desc"]],
+        columnDefs: [{ targets: 0, orderable: false }] // Checkbox sütununda sıralamayı kapat
+        });
+
+        // Hepsi Seç / Kaldır
+        $('#selectAll').on('click', function () {
+        var rows = table.rows({ 'search': 'applied' }).nodes();
+        $('input[type="checkbox"]', rows).prop('checked', this.checked);
+        toggleDeleteButton();
+        });
+
+        // Tek tek seçim kontrolü
+        $('#expenseTable tbody').on('change', '.selectItem', function () {
+        toggleDeleteButton();
+        });
+
+        function toggleDeleteButton() {
+        var selectedCount = $('.selectItem:checked').length;
+        if (selectedCount > 0) {
+        $('#btnDeleteSelected').fadeIn().html('<i class="fa fa-trash-alt me-1"></i> (' + selectedCount + ') Seçileni Sil');
+        } else {
+        $('#btnDeleteSelected').fadeOut();
+        }
+        }
+
+        // Toplu Silme İşlemi
+        $('#btnDeleteSelected').on('click', function () {
+        var selectedIds = [];
+        $('.selectItem:checked').each(function () {
+        selectedIds.push($(this).val());
+        });
+
+        Swal.fire({
+        title: 'Emin misiniz?',
+        text: selectedIds.length + " adet kayıt kalıcı olarak silinecek!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Evet, hepsini sil',
+        cancelButtonText: 'İptal'
+        }).then((result) => {
+        if (result.isConfirmed) {
+        var token = $('input[name="__RequestVerificationToken"]').val();
+        $.ajax({
+        url: '/Expense/DeleteMultipleExpenses', // Controller'da bu metot olmalı
+        type: 'POST',
+        data: { ids: selectedIds, __RequestVerificationToken: token },
+        success: function (res) {
+        if (res.success) {
+        Swal.fire('Başarılı', res.message, 'success').then(() => location.reload());
+        } else {
+        Swal.fire('Hata!', res.message, 'error');
+        }
+        }
+        });
+        }
+        });
+        });
+        });
+
+        // Tekli silme fonksiyonun aynı kalıyor...
+        function deleteExpense(id, title) {
+        Swal.fire({
+        title: 'Emin misiniz?',
+        text: title + " kaydı silinecek!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Evet, sil',
+        cancelButtonText: 'İptal'
+        }).then((result) => {
+        if (result.isConfirmed) {
+        var token = $('input[name="__RequestVerificationToken"]').val();
+        $.ajax({
+        url: '/Expense/DeleteExpense',
+        type: 'POST',
+        data: { id: id, __RequestVerificationToken: token },
+        success: function (res) {
+        if (res.success) {
+        Swal.fire('Başarılı', res.message, 'success').then(() => location.reload());
+        }
+        }
+        });
+        }
+        });
+        }
+    </script>
+}

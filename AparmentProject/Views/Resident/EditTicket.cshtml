@@ -1,0 +1,52 @@
+﻿@model Ticket
+
+<div class="container mt-5">
+    @* --- Karakter Hatası Düzenlenmiş Mesajlar --- *@
+    @if (TempData["Error"] != null)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <script>
+            window.onload = () => {
+            Swal.fire({ icon: 'error', title: 'Hata!', text: '@Html.Raw(TempData["Error"])' });
+            };
+        </script>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fa fa-edit me-2"></i>Arıza Bildirimini Düzenle</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="EditTicket" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="CreatedDate" />
+                        <input type="hidden" asp-for="ResidentId" />
+                        <input type="hidden" asp-for="Status" />
+
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label fw-bold">Sorun Başlığı</label>
+                            <input asp-for="Title" class="form-control" required />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-bold">Detaylı Açıklama</label>
+                            <textarea asp-for="Description" class="form-control" rows="5" required></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a asp-action="MyTickets" class="btn btn-outline-secondary px-4">Vazgeç</a>
+                            <button type="submit" class="btn btn-primary px-5 shadow-sm">
+                                <i class="fa fa-save me-1"></i> Güncelle
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

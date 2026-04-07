@@ -1,0 +1,259 @@
+﻿@model List<AparmentProject.Models.Dues>
+@{
+    ViewData["Title"] = "Sakin Paneli";
+    var currentModel = Model ?? new List<AparmentProject.Models.Dues>();
+    
+    // Verileri tarihe göre grupla ve sırala
+    var groupedDues = currentModel
+                        .GroupBy(x => new { x.DuesYear, x.DuesMonth })
+                        .OrderByDescending(g => g.Key.DuesYear)
+                        .ThenByDescending(g => g.Key.DuesMonth)
+                        .ToList();
+
+    // Özet Bilgileri: Mevcut listedeki (filtrelenmiş) verilerin toplamı
+    decimal toplamAnaBorc = currentModel.Where(x => x.TotalAmount > 0).Sum(x => x.TotalAmount);
+    decimal toplamOdenen = currentModel.Sum(x => x.PaidAmount);
+    decimal netKalanBorc = toplamAnaBorc - toplamOdenen;
+}
+
+<div class="container mt-4">
+    @* --- Üst Özet Kartı --- *@
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-lg border-0 text-white" style="border-radius: 20px; background: linear-gradient(45deg, #0d6efd, #003b95);">
+                <div class="card-body p-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50 mb-1 fw-bold">SEÇİLEN DÖNEM BAKİYESİ</h6>
+                        <h1 class="display-5 fw-bold mb-0">@netKalanBorc.ToString("C2")</h1>
+                    </div>
+                    <div class="text-end border-start ps-4 border-white-50">
+                        <div class="mb-2">
+                            <small class="d-block text-white-50 small">Toplam Tahakkuk</small>
+                            <span class="fw-bold">@toplamAnaBorc.ToString("C2")</span>
+                        </div>
+                        <div>
+                            <small class="d-block text-white-50 small">Toplam Tahsilat</small>
+                            <span class="fw-bold text-info">+ @toplamOdenen.ToString("C2")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* --- Filtreleme Paneli --- *@
+    <div class="card mb-3 shadow-sm border-0" style="border-radius: 15px;">
+        <div class="card-body bg-light">
+            <form method="get" asp-action="Index" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="small fw-bold text-secondary">Yıl Seçin</label>
+                    <select name="year" class="form-select shadow-sm">
+                        @foreach (int y in (ViewBag.Years as List<int> ?? new List<int> { DateTime.Now.Year }))
+                        {
+                            <option value="@y" selected="@(y == ViewBag.SelectedYear)">@y Yılı</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="small fw-bold text-secondary">Ay Seçin</label>
+                    <select name="month" class="form-select shadow-sm">
+                        <option value="0" selected="@(ViewBag.SelectedMonth == 0)">Tüm Aylar</option>
+                        @for (int i = 1; i <= 12; i++)
+                        {
+                            <option value="@i" selected="@(i == ViewBag.SelectedMonth)">
+                                @(new DateTime(2026, i, 1).ToString("MMMM"))
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100 shadow-sm">
+                        <i class="fa fa-filter me-2"></i>Sorgula
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* --- Tablo Kartı --- *@
+    <div class="card shadow border-0" style="border-radius: 15px; overflow: hidden;">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="m-0 fw-bold text-primary"><i class="fa fa-history me-2"></i>Hesap Hareketleri</h5>
+        </div>
+        <div class="card-body p-0">
+            @if (groupedDues.Any())
+            {
+                foreach (var monthGroup in groupedDues)
+                {
+                    // Ayın ana borcunu sabitliyoruz
+                    var ayinAnaBorcu = monthGroup.Where(x => x.TotalAmount > 0).Sum(x => x.TotalAmount);
+                    var ayinOdemesi = monthGroup.Sum(x => x.PaidAmount);
+                    var ayKalan = ayinAnaBorcu - ayinOdemesi;
+                    var displayDate = monthGroup.First().DueDate;
+
+                    <div class="bg-light px-4 py-2 border-bottom d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-secondary small text-uppercase">
+                            <i class="fa fa-calendar-alt me-1"></i> @displayDate.ToString("MMMM yyyy")
+                        </span>
+                        <span class="badge @(ayKalan > 0 ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success") rounded-pill">
+                            @(ayKalan > 0 ? "Kalan: " + ayKalan.ToString("C2") : "Ay Kapandı")
+                        </span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-dark small">
+                                <tr>
+                                    <th class="ps-4">Açıklama</th>
+                                    <th class="text-end">Borç (Tahakkuk)</th>
+                                    <th class="text-end">Ödenen (Tahsilat)</th>
+                                    <th class="text-end pe-4">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var due in monthGroup.OrderBy(x => x.Id))
+                                {
+                                    <tr>
+                                        <td class="ps-4" style="width: 40%;">
+                                            <div class="fw-bold @(due.PaidAmount > 0 ? "text-success" : "text-dark")">
+                                                @due.Description
+                                                @if (due.PaidAmount > 0)
+                                                {
+                                                    <small class="badge bg-success ms-2">Ödeme</small>
+                                                }
+                                            </div>
+                                            <small class="text-muted">
+                                                @(due.PaidAmount > 0 ? "Ödeme Tarihi: " : "Vade Tarihi: ")
+                                                @(due.PaymentDate?.ToString("dd.MM.yyyy") ?? due.DueDate.ToString("dd.MM.yyyy"))
+                                            </small>
+                                        </td>
+                                        
+                                        @* Kanka burası senin istediğin: Her satırda o ayın ana borcu görünüyor *@
+                                        <td class="text-end text-danger fw-bold">
+                                            @ayinAnaBorcu.ToString("C2")
+                                        </td>
+
+                                        <td class="text-end text-success fw-bold">
+                                            @(due.PaidAmount > 0 ? "+ " + due.PaidAmount.ToString("C2") : "-")
+                                        </td>
+                                        
+                                        <td class="text-end pe-4" style="width: 180px;">
+                                            @if (due.TotalAmount > 0 && ayKalan > 0)
+                                            {
+                                                <button onclick="payWithCard(@due.Id, '@ayKalan.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)')"
+                                                        class="btn btn-primary btn-sm px-3 shadow-sm rounded-pill">
+                                                    <i class="fa fa-credit-card me-1"></i>Ödeme Yap
+                                                </button>
+                                            }
+                                            else if (due.PaidAmount > 0)
+                                            {
+                                                <i class="fa fa-check-circle text-success fs-5"></i>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="p-5 text-center text-muted">Seçilen döneme ait hesap hareketi bulunmuyor.</div>
+            }
+        </div>
+    </div>
+
+    @* --- AI Chat Widget --- *@
+    <div id="ai-chat-wrapper" style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;">
+        <button class="btn btn-primary rounded-circle shadow-lg p-0 border-white border-2" id="toggle-ai-chat" style="width: 65px; height: 65px;">
+            <i class="fa fa-robot fa-2x"></i>
+        </button>
+        <div id="ai-chat-window" class="card shadow-lg border-0 d-none" style="position: absolute; bottom: 80px; right: 0; width: 350px; border-radius: 15px;">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center" style="border-radius: 15px 15px 0 0;">
+                <h6 class="mb-0"><i class="fa fa-robot me-2"></i>Bina Asistanı</h6>
+                <button type="button" class="btn-close btn-close-white" id="close-ai-chat"></button>
+            </div>
+            <div class="card-body bg-light" id="chat-messages" style="height: 350px; overflow-y: auto; display: flex; flex-direction: column;">
+                <div class="ai-msg mb-3">
+                    <div class="bg-white text-dark shadow-sm p-3 rounded-3 small" style="max-width: 85%; border-left: 4px solid #0d6efd;">
+                        Merhaba! Ödemelerin hakkında bilgi alabilirsin kanka.
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-0 p-3">
+                <div class="input-group">
+                    <input type="text" id="ai-user-input" class="form-control border-0 bg-light" placeholder="Bir şey sor...">
+                    <button class="btn btn-primary" onclick="askResidentAi()"><i class="fa fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function cleanMoneyInput(value) {
+        if (!value) return 0;
+        let str = value.toString().trim();
+        if (str.includes(',') && str.includes('.')) {
+        str = str.replace(/\./g, '').replace(',', '.');
+        } else if (str.includes(',')) {
+        str = str.replace(',', '.');
+        }
+        return parseFloat(str) || 0;
+        }
+
+        function payWithCard(dueId, remainingAmount) {
+        const maxAmount = parseFloat(remainingAmount);
+        Swal.fire({
+        title: 'Güvenli Ödeme',
+        html: `
+        <div class="p-3 border rounded bg-light mb-3">
+        <div class="mb-3 text-start">
+        <label class="small fw-bold text-primary">ÖDENECEK TUTAR (TL)</label>
+        <input type="text" id="payAmount" class="form-control form-control-lg fw-bold text-success"
+        value="${remainingAmount.replace('.', ',')}">
+        <small class="text-muted">Kalan Borç: ${remainingAmount.replace('.', ',')} TL</small>
+        </div>
+        <hr>
+        <input type="text" id="cardName" class="form-control mb-2" placeholder="KART ÜZERİNDEKİ İSİM">
+        <input type="text" id="cardNumber" class="form-control mb-2" placeholder="KART NUMARASI" maxlength="19">
+        <div class="row g-2">
+        <div class="col-7"><input type="text" id="expiry" class="form-control" placeholder="AA/YY" maxlength="5"></div>
+        <div class="col-5"><input type="text" id="cvv" class="form-control" placeholder="CVV" maxlength="3"></div>
+        </div>
+        </div>`,
+        confirmButtonText: 'ÖDEMEYİ TAMAMLA',
+        showCancelButton: true,
+        preConfirm: () => {
+        const rawVal = document.getElementById('payAmount').value;
+        const amountToPay = cleanMoneyInput(rawVal);
+        if (amountToPay <= 0 || amountToPay > (maxAmount + 0.1)) {
+        Swal.showValidationMessage('Geçersiz miktar!');
+        return false;
+        }
+        const formattedAmount = amountToPay.toFixed(2);
+        return $.post('/Resident/PayDueAjax', { id: dueId, amount: formattedAmount })
+        .done(response => {
+        if (!response.success) throw new Error(response.message);
+        return response;
+        })
+        .catch(err => {
+        Swal.showValidationMessage(`Hata: ${err.message || 'Sunucu hatası'}`);
+        });
+        }
+        }).then((result) => {
+        if (result.isConfirmed) {
+        Swal.fire({ icon: 'success', title: 'Ödeme Alındı', timer: 1500, showConfirmButton: false })
+        .then(() => location.reload());
+        }
+        });
+        }
+
+        $(document).ready(function() {
+        $('#toggle-ai-chat, #close-ai-chat').click(function() { $('#ai-chat-window').toggleClass('d-none'); });
+        });
+    </script>
+}

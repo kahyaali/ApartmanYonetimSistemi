@@ -1,0 +1,74 @@
+﻿@model Ticket
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fa fa-plus-circle me-2"></i>Yeni Arıza Bildirimi</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form id="ticketForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label fw-bold">Sorun Başlığı</label>
+                            <input asp-for="Title" id="Title" class="form-control" placeholder="Örn: Mutfak lavabosu sızdırıyor" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-bold">Detaylı Açıklama</label>
+                            <textarea asp-for="Description" id="Description" class="form-control" rows="5" placeholder="Lütfen sorunu detaylıca anlatın..." required></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a asp-action="MyTickets" class="btn btn-outline-secondary px-4">İptal</a>
+                            <button type="button" onclick="submitTicket()" class="btn btn-primary px-5 shadow-sm">
+                                <i class="fa fa-paper-plane me-1"></i> Gönder
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        function submitTicket() {
+        var formData = {
+        Title: $('#Title').val(),
+        Description: $('#Description').val(),
+        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+        };
+
+        if (!formData.Title || !formData.Description) {
+        Swal.fire('Hata!', 'Lütfen başlık ve açıklama girin.', 'error');
+        return;
+        }
+
+        // --- DÜZELTİLEN SATIR BURASI: /Resident/CreateTicket ---
+        $.post('/Resident/CreateTicket', formData, function (res) {
+        if (res.success) {
+        Swal.fire({
+        icon: 'success',
+        title: 'Başarılı!',
+        text: res.message,
+        confirmButtonText: 'Tamam'
+        }).then((result) => {
+        if (result.isConfirmed) {
+        window.location.href = '/Resident/MyTickets';
+        }
+        });
+        } else {
+        Swal.fire('Hata!', res.message, 'error');
+        }
+        }).fail(function () {
+        Swal.fire('Hata!', 'Bir sorun oluştu. URL veya Controller ismini kontrol edin.', 'error');
+        });
+        }
+    </script>
+}

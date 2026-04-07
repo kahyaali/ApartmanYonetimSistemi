@@ -1,0 +1,60 @@
+﻿@model Income
+
+<div class="container mt-4">
+    <div class="col-md-8 mx-auto shadow card border-0">
+        <div class="card-header bg-warning text-dark d-flex align-items-center">
+            <h5 class="mb-0"><i class="fa fa-edit me-2"></i>Gelir Kaydını Düzenle</h5>
+        </div>
+        <div class="card-body p-4">
+            <form asp-action="EditIncome" method="post">
+                <input type="hidden" asp-for="Id" />
+
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="CategoryId" class="form-label fw-bold">Gelir Kaynağı</label>
+                    <select asp-for="CategoryId" class="form-select border-warning">
+                        <option value="">-- Kategori Seçiniz --</option>
+                        @if (ViewBag.Categories != null)
+                        {
+                            @foreach (var cat in (List<AparmentProject.Models.IncomeCategory>)ViewBag.Categories)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label fw-bold">Açıklama</label>
+                    <input asp-for="Description" class="form-control border-warning" required />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Amount" class="form-label fw-bold">Tutar (₺)</label>
+                        <div class="input-group">
+                            <span class="input-group-text border-warning">₺</span>
+                            <input asp-for="Amount" type="number" step="0.01" class="form-control border-warning" required />
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Date" class="form-label fw-bold">Tarih</label>
+                        <input asp-for="Date" type="date" class="form-control border-warning" required />
+                    </div>
+                </div>
+
+                <hr />
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-warning fw-bold flex-grow-1">
+                        <i class="fa fa-sync me-1"></i> Değişiklikleri Kaydet
+                    </button>
+                    <a asp-action="IncomeList" class="btn btn-outline-secondary">Vazgeç</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

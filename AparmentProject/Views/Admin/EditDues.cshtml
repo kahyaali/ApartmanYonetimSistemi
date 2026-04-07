@@ -1,0 +1,126 @@
+﻿@model Dues
+
+<div class="container mt-4">
+    <div class="col-md-8 mx-auto shadow card border-0">
+        <div class="card-header bg-warning text-dark d-flex align-items-center">
+            <h5 class="mb-0"><i class="fa fa-edit me-2"></i>Aidat / Borç Kaydını Düzenle</h5>
+        </div>
+        <div class="card-body p-4">
+            <form asp-action="EditDues" method="post" id="duesEditForm">
+                @* KRİTİK GİZLİ ALANLAR *@
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="DuesMonth" />
+                <input type="hidden" asp-for="DuesYear" />
+                <input type="hidden" asp-for="ResidentId" />
+                <input type="hidden" asp-for="ResidentFullName" />
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-muted">Bina Sakini / Dönem</label>
+                    <div class="p-3 bg-light rounded border">
+                        <strong>@Model.ResidentFullName</strong> <br />
+                        <small class="text-primary">@Model.DuesMonth / @Model.DuesYear Dönemi</small>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Toplam Tutar (TL)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-warning text-dark">₺</span>
+                            @* Value'yu basarken Türkçe formatta (virgüllü) basıyoruz *@
+                            <input type="text"
+                                   id="TotalAmountInput"
+                                   name="TotalAmount"
+                                   class="form-control bg-white fw-bold"
+                                   value="@Model.TotalAmount.ToString("N2", new System.Globalization.CultureInfo("tr-TR"))"
+                                   autocomplete="off" />
+                        </div>
+                        <small class="text-muted">Bu aya ait genel aidat tutarı.</small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold text-success">Bu İşlemde Ödenen (TL)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-success text-white">₺</span>
+                            <input type="text"
+                                   id="PaidAmountInput"
+                                   name="PaidAmount"
+                                   class="form-control border-success bg-white fw-bold"
+                                   value="@Model.PaidAmount.ToString("N2", new System.Globalization.CultureInfo("tr-TR"))"
+                                   autocomplete="off" />
+                        </div>
+                        <small class="text-muted">Sadece bu satırın ödeme miktarı.</small>
+                    </div>
+                </div>
+
+                <div class="row mt-2">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">İşlem Tarihi</label>
+                        <input asp-for="DueDate" type="date" class="form-control" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Açıklama</label>
+                        @* SQL NULL hatası almamak için boşsa varsayılan değer atıyoruz *@
+                        <input asp-for="Description" id="DescriptionInput" class="form-control"
+                               value="@(string.IsNullOrEmpty(Model.Description) ? "Aidat Düzenleme" : Model.Description)"
+                               placeholder="Örn: Nakit ödeme yapıldı" />
+                    </div>
+                </div>
+
+                <hr />
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-warning fw-bold flex-grow-1 py-2 shadow-sm">
+                        <i class="fa fa-save me-1"></i> Kaydı Güncelle
+                    </button>
+                    <a asp-action="DuesList" class="btn btn-secondary px-4">Vazgeç</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Sadece rakam, nokta ve virgül girişine izin ver
+            $('#TotalAmountInput, #PaidAmountInput').on('input', function() {
+                this.value = this.value.replace(/[^0-9.,]/g, '');
+            });
+
+            $('#duesEditForm').on('submit', function() {
+                function cleanNumberForServer(val) {
+                    if (!val) return "0";
+                    
+                    let str = val.toString().trim();
+                    
+                    // 1. Binlik ayırıcı noktaları sil (1.250,50 -> 1250,50)
+                    if (str.includes(',') && str.includes('.')) {
+                        str = str.replace(/\./g, '');
+                    }
+                    
+                    // 2. Virgülü noktaya çevir (1250,50 -> 1250.50)
+                    str = str.replace(',', '.');
+                    
+                    // 3. Sayısal kontrol yap ve temizle
+                    let num = parseFloat(str);
+                    if (isNaN(num)) return "0";
+                    
+                    // 4. En önemli kısım: Sunucuya gönderirken "1250.50" formatında metin olarak bırak
+                    return num.toString().replace(',', '.');
+                }
+
+                // Sayısal değerleri temizle
+                $('#TotalAmountInput').val(cleanNumberForServer($('#TotalAmountInput').val()));
+                $('#PaidAmountInput').val(cleanNumberForServer($('#PaidAmountInput').val()));
+
+                // Description NULL gitmesin (SQL Hatası Çözümü)
+                let desc = $('#DescriptionInput').val();
+                if(!desc || desc.trim() === "") {
+                    $('#DescriptionInput').val("Aidat Düzenleme");
+                }
+            });
+
+            $('#PaidAmountInput').focus().select();
+        });
+    </script>
+}

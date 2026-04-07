@@ -1,0 +1,27 @@
+﻿@model Asset
+
+<div class="container mt-4">
+    <div class="col-md-6 mx-auto">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white"><h5>Demirbaş Kaydı</h5></div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label>Demirbaş Adı</label>
+                        <input asp-for="ItemName" class="form-control" placeholder="Örn: Jeneratör" required />
+                    </div>
+                    <div class="mb-3">
+                        <label>Demirbaş Resmi</label>
+                        <input type="file" name="imageFile" class="form-control" accept="image/*" />
+                    </div>
+                    <div class="mb-3">
+                        <label>Açıklama</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Kaydet</button>
+                    <a asp-action="Index" class="btn btn-link w-100 mt-2 text-decoration-none">Listeye Dön</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

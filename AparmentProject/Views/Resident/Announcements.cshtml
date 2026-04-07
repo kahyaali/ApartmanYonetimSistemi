@@ -1,0 +1,94 @@
+﻿@model List<Announcement>
+
+<div class="container mt-4">
+    <div class="d-flex align-items-center mb-4">
+        <h3 class="mb-0 text-dark fw-bold">
+            <i class="fa fa-bullhorn text-warning me-2 animate__animated animate__swing animate__infinite"></i>Apartman Duyuruları
+        </h3>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="announcement-list">
+            @foreach (var post in Model)
+            {
+                <div class="card shadow-sm mb-4 border-0 border-start border-5 border-warning hover-shadow transition-all">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title fw-bold text-primary mb-0">
+                                <i class="fa fa-caret-right me-2"></i>@post.Title
+                            </h5>
+                            <span class="badge bg-soft-warning text-dark border p-2">
+                                <i class="fa fa-clock me-1 text-warning"></i> @post.Date.ToString("dd MMMM yyyy")
+                            </span>
+                        </div>
+                        <div class="card-text text-secondary" style="font-size: 1.05rem; line-height: 1.7; white-space: pre-line;">
+                            @post.Content
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @* --- PROFESYONEL SAYFALAMA --- *@
+        @if (ViewBag.TotalPages > 1)
+        {
+            <nav aria-label="Page navigation" class="mt-5">
+                <ul class="pagination justify-content-center">
+                    @* Önceki Sayfa *@
+                    <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                        <a class="page-link shadow-sm rounded-circle mx-1" href="@Url.Action("Announcements", new { page = ViewBag.CurrentPage - 1 })">
+                            <i class="fa fa-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                            <a class="page-link shadow-sm rounded-circle mx-1" href="@Url.Action("Announcements", new { page = i })">@i</a>
+                        </li>
+                    }
+
+                    @* Sonraki Sayfa *@
+                    <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                        <a class="page-link shadow-sm rounded-circle mx-1" href="@Url.Action("Announcements", new { page = ViewBag.CurrentPage + 1 })">
+                            <i class="fa fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="text-center py-5 bg-white rounded shadow-sm border mt-3">
+            <i class="fa fa-comment-slash fa-4x text-light mb-3"></i>
+            <p class="lead text-muted">Henüz yayınlanmış bir duyuru bulunmuyor.</p>
+        </div>
+    }
+</div>
+
+<style>
+    /* Daha profesyonel görünüm için CSS dokunuşları */
+    .bg-soft-warning { background-color: #fff8e1; }
+    .hover-shadow:hover { 
+        transform: translateY(-3px); 
+        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; 
+        transition: all 0.3s ease;
+    }
+    .page-link {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #444;
+        border: none;
+    }
+    .page-item.active .page-link {
+        background-color: #ffc107;
+        border-color: #ffc107;
+        color: #000;
+        font-weight: bold;
+    }
+</style>

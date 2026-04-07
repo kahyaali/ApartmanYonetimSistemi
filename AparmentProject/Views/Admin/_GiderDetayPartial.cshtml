@@ -1,0 +1,23 @@
+﻿@model IEnumerable<AparmentProject.Models.Expense>
+
+<table class="table table-sm table-striped">
+    <thead>
+        <tr class="table-danger">
+            <th>Gider Türü</th>
+            <th>Açıklama</th>
+            <th class="text-end">Tutar</th>
+            <th class="text-center">Tarih</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td><span class="badge bg-danger">Gider</span></td>
+                <td>@item.Description</td>
+                <td class="text-end fw-bold text-danger">-@item.Amount.ToString("C2")</td>
+                <td class="text-center small">@item.Date.ToString("dd.MM.yyyy")</td>
+            </tr>
+        }
+    </tbody>
+</table>

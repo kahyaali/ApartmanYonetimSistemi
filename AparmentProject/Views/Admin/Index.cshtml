@@ -1,0 +1,402 @@
+﻿@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+@* --- GEMINI AI ANALİZ KUTUSU --- *@
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4 border-0" style="background: linear-gradient(45deg, #6a11cb 0%, #2575fc 100%); color: white;">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="me-3">
+                        <i class="fa fa-robot fa-3x opacity-75"></i>
+                    </div>
+                    <div id="ai-response-container" style="width: 100%;">
+                        <h6 class="text-uppercase small fw-bold" style="letter-spacing: 1px;">Yapay Zeka Yönetici Asistanı (Finansal Analiz Raporu)</h6>
+                        
+                        @* GİZLİ VERİ KUTUSU *@
+                        <input type="hidden" id="raw-ai-data" value="@System.Net.WebUtility.HtmlEncode(ViewBag.AiAnalysis?.ToString() ?? "")" />
+                        
+                        <div id="ai-loading" class="mt-2">
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                            <span class="ms-2 small">Veriler analiz ediliyor, lütfen bekleyiniz...</span>
+                        </div>
+
+                        <div id="ai-content" class="mt-2" style="display:none;">
+                            @* JavaScript burayı dolduracak *@
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    @* --- NET KASA KARTI --- *@
+    <div class="col-md-3">
+        <div class="card @(ViewBag.NetCash < 0 ? "bg-danger" : "bg-success") text-white shadow mb-4 border-0"
+             id="btnKasaDetay" style="cursor: pointer;" title="Detay için tıkla">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase small">Net Kasa Durumu</h6>
+                        <h3 class="fw-bold mb-0">@ViewBag.NetCash.ToString("C2")</h3>
+                    </div>
+                    <i class="fa fa-vault fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    @* --- TOPLAM GİDER KARTI --- *@
+    <div class="col-md-3">
+        <div class="card bg-danger text-white shadow mb-4 border-0"
+             id="btnGiderDetay" style="cursor: pointer;" title="Detay için tıkla">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase small">Toplam Gider</h6>
+                        <h3 class="fw-bold mb-0">@ViewBag.TotalExpenses.ToString("C2")</h3>
+                    </div>
+                    <i class="fa fa-file-invoice-dollar fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark shadow mb-4 border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase small">Bekleyen Alacak</h6>
+                        <h3 class="fw-bold mb-0">@ViewBag.TotalPending.ToString("C2")</h3>
+                    </div>
+                    <i class="fa fa-clock fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-info text-white shadow mb-4 border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase small">Açık Talepler</h6>
+                        <h3 class="fw-bold mb-0">@ViewBag.PendingTickets</h3>
+                    </div>
+                    <i class="fa fa-wrench fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* --- MODALLAR --- *@
+<div class="modal fade" id="modalKasa" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fa fa-vault me-2"></i>Kasa Detayları (Son Tahsilatlar)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="kasaIcerik"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalGider" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fa fa-file-invoice-dollar me-2"></i>Gider Detayları (Son Ödemeler)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="giderIcerik"></div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow mb-4 border-0">
+            <div class="card-header bg-white py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fa fa-chart-pie me-2"></i>Finansal Analiz</h6>
+            </div>
+            <div class="card-body">
+                <div style="height: 300px;">
+                    <canvas id="financeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow mb-4 border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="m-0 font-weight-bold text-success"><i class="fa fa-bolt me-2"></i>Hızlı İşlemler</h6>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-center text-center">
+                <div class="p-3 border rounded bg-light mb-3">
+                    <h5>Toplu Aidat</h5>
+                    <button id="btnGenerateDues" onclick="generateMonthlyDues()" class="btn btn-success shadow-sm w-100">
+                        <i class="fa fa-calendar-check me-2"></i>Aylık Aidatları Yansıt
+                    </button>
+                </div>
+                <div class="p-3 border rounded bg-light">
+                    <h5>Gider Yönetimi</h5>
+                    <a href="/Expense/Create" class="btn btn-outline-danger w-100">
+                        <i class="fa fa-plus-circle me-1"></i>Yeni Gider Kaydı Ekle
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-5">
+        <div class="card shadow border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="m-0 font-weight-bold"><i class="fa fa-bullhorn me-2 text-warning"></i>Duyuru Yayınla</h6>
+            </div>
+            <div class="card-body">
+                @* --- KRİTİK EKLEME: GÜVENLİK TOKENI --- *@
+                @Html.AntiForgeryToken()
+
+                <input type="text" id="annTitle" class="form-control mb-2" placeholder="Başlık">
+                <input type="text" id="annContent" class="form-control mb-2" placeholder="Kısa İçerik">
+                <textarea id="annDesc" class="form-control mb-3" rows="2" placeholder="Detaylı Açıklama"></textarea>
+                <button id="btnPublishAnn" onclick="publishAnnouncement()" class="btn btn-warning w-100 fw-bold">Yayınla</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fa fa-list me-2"></i>Son Duyurular</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" style="table-layout: fixed;">
+                        <tbody>
+                            @if(ViewBag.RecentAnnouncements != null)
+                            {
+                                foreach (var ann in ViewBag.RecentAnnouncements as List<Announcement>)
+                                {
+                                    <tr>
+                                        <td class="text-truncate">
+                                            <strong>@ann.Title</strong><br />
+                                            <small class="text-muted">@ann.Content</small>
+                                        </td>
+                                        <td class="text-end align-middle" style="width: 180px;">
+                                            <span class="badge bg-light text-dark me-2">@ann.Date.ToString("dd.MM HH:mm")</span>
+                                            <button onclick="deleteAnn(@ann.Id)" class="btn btn-sm btn-outline-danger border-0">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #btnKasaDetay:hover, #btnGiderDetay:hover { filter: brightness(90%); transition: 0.3s; }
+    .text-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function () {
+            
+            // --- 1. MODAL YÖNETİMİ ---
+            const modalKasaObj = new bootstrap.Modal(document.getElementById('modalKasa'));
+            const modalGiderObj = new bootstrap.Modal(document.getElementById('modalGider'));
+
+            $(document).on('click', '#btnKasaDetay', function () {
+                modalKasaObj.show();
+                $('#kasaIcerik').html('<div class="text-center p-4"><div class="spinner-border text-success"></div><p>Yükleniyor...</p></div>');
+                $.get('/Admin/GetKasaDetay', function (data) {
+                    $('#kasaIcerik').html(data);
+                }).fail(function() { $('#kasaIcerik').html('<div class="alert alert-danger">Veri alınamadı.</div>'); });
+            });
+
+            $(document).on('click', '#btnGiderDetay', function () {
+                modalGiderObj.show();
+                $('#giderIcerik').html('<div class="text-center p-4"><div class="spinner-border text-danger"></div><p>Yükleniyor...</p></div>');
+                $.get('/Admin/GetGiderDetay', function (data) {
+                    $('#giderIcerik').html(data);
+                }).fail(function() { $('#giderIcerik').html('<div class="alert alert-danger">Veri alınamadı.</div>'); });
+            });
+
+            // --- 2. GRAFİK AYARLARI ---
+            const collected = parseFloat("@(ViewBag.TotalCollected?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "0")");
+            const expenses = parseFloat("@(ViewBag.TotalExpenses?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "0")");
+
+            const ctx = document.getElementById('financeChart')?.getContext('2d');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Tahsilat', 'Gider'],
+                        datasets: [{
+                            data: [collected, expenses],
+                            backgroundColor: ['#1cc88a', '#e74a3b'],
+                            borderWidth: 5
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+
+    // --- 3. AI ANALİZ RENDER  ---
+let rawAiText = `@Html.Raw(ViewBag.AiAnalysis?.ToString() ?? "")`;
+
+if (rawAiText && rawAiText.trim() !== "") {
+    $('#ai-loading').hide();
+    
+    try {
+        const data = JSON.parse(rawAiText);
+        let aiHtml = `
+            <div class="row mt-1">
+                <div class="col-md-12">
+                    <p class="small mb-2">
+                        <i class="fa fa-magnifying-glass-chart me-2 text-warning"></i>
+                        <strong>Durum Analizi:</strong> ${data.problem || 'Analiz yapıldı.'}
+                    </p>
+                </div>
+                <div class="col-md-12 mt-2">
+                    <p class="small mb-1">
+                        <strong><i class="fa fa-list-check me-2 text-info"></i>Önerilen Aksiyonlar:</strong>
+                    </p>
+                    <ul class="ps-3 mb-0" style="font-size: 0.85rem;">
+        `;
+        
+        if(data.actions && Array.isArray(data.actions)) {
+            data.actions.forEach(a => { 
+                aiHtml += `<li class="mb-1"><i class="fa fa-check-circle me-2 text-success"></i> ${a}</li>`; 
+            });
+        } else {
+            aiHtml += `<li class="mb-1">Veri analizi tamamlandı.</li>`;
+        }
+        
+        aiHtml += `</ul></div></div>`;
+        $('#ai-content').html(aiHtml).fadeIn();
+        
+    } catch (e) {
+        $('#ai-content').html(`
+            <div class="mt-2">
+                <i class="fa fa-info-circle me-2 text-info"></i>
+                <span class="small">${rawAiText}</span>
+            </div>
+        `).fadeIn();
+    }
+} else {
+    $('#ai-loading').html('<span class="small opacity-75">Analiz verisi bulunamadı.</span>');
+}
+        });
+
+        // --- 4. dashboard toplu aidat yansıtma ---
+       function generateMonthlyDues() {
+    Swal.fire({
+        title: 'Toplu Aidat Oluştur',
+        html: `<input type="number" id="dueAmount" class="swal2-input" placeholder="Tutar" value="750">
+               <input type="text" id="dueDesc" class="swal2-input" placeholder="Açıklama" value="Aylık Aidat">`,
+        showCancelButton: true,
+        confirmButtonText: 'Yansıt',
+        preConfirm: () => { 
+            return { 
+                amount: $('#dueAmount').val(), 
+                description: $('#dueDesc').val() 
+            } 
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            $.post('/Admin/GenerateMonthlyDues', { 
+                amount: result.value.amount, 
+                description: result.value.description 
+            }, function(res) {
+                if(res.success) {
+                    Swal.fire('Başarılı', res.message || 'Aidatlar yansıtıldı', 'success')
+                        .then(() => location.reload());
+                } else {
+                    Swal.fire('Hata', res.message || 'İşlem başarısız', 'error');
+                }
+            }).fail(function() {
+                Swal.fire('Hata', 'Sunucuya bağlanılamadı!', 'error');
+            });
+        }
+    });
+}
+
+      function publishAnnouncement() {
+    const token = $('input[name="__RequestVerificationToken"]').val();
+
+    const data = { 
+        Title: $('#annTitle').val().trim(), 
+        Content: $('#annContent').val().trim(), 
+        Description: $('#annDesc').val().trim(),
+        __RequestVerificationToken: token 
+    };
+
+    if(!data.Title || !data.Content) return Swal.fire('Hata','Başlık ve İçerik girin','error');
+
+    $('#btnPublishAnn').prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
+
+    $.ajax({
+        url: '/Announcement/Create',
+        type: 'POST',
+        data: data,
+        success: function(res) { 
+            if(res.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Başarılı',
+                    text: 'Duyuru yayınlandı!',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('Hata', res.message || 'Kayıt yapılamadı', 'error');
+                $('#btnPublishAnn').prop('disabled', false).text('Yayınla');
+            }
+        },
+        error: function(xhr) {
+            Swal.fire('Hata', 'Sunucu hatası! Lütfen alanları kontrol edin.', 'error');
+            $('#btnPublishAnn').prop('disabled', false).text('Yayınla');
+        }
+    });
+}
+
+        function deleteAnn(id) {
+            Swal.fire({ 
+                title: 'Emin misiniz?', 
+                text: "Duyuru silinecektir!",
+                icon: 'warning', 
+                showCancelButton: true,
+                confirmButtonText: 'Evet, Sil!',
+                cancelButtonText: 'Vazgeç'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('/Announcement/Delete', { id: id }, function(res) { 
+                        if(res.success) location.reload(); 
+                    });
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,85 @@
+﻿@model IEnumerable<AparmentProject.Models.Dues>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover border align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th class="text-center" style="width: 100px;">Dönem</th>
+                <th>İşlem Tipi / Açıklama</th>
+                <th class="text-end" style="width: 120px;">Dönem Borcu</th>
+                <th class="text-end" style="width: 120px;">Tahsil Edilen</th>
+                <th class="text-center" style="width: 110px;">İşlem Tarihi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                // Her dönem (Ay/Yıl) için ana borç tutarlarını önceden eşleştiriyoruz
+                var periodDebts = Model
+                    .Where(x => x.TotalAmount > 0)
+                    .GroupBy(x => new { x.DuesYear, x.DuesMonth })
+                    .ToDictionary(g => g.Key, g => g.First().TotalAmount);
+            }
+
+            @foreach (var item in Model.OrderByDescending(x => x.DuesYear).ThenByDescending(x => x.DuesMonth).ThenByDescending(x => x.Id))
+            {
+                var currentPeriodKey = new { item.DuesYear, item.DuesMonth };
+                decimal displayDebt = periodDebts.ContainsKey(currentPeriodKey) ? periodDebts[currentPeriodKey] : 0;
+
+                <tr class="@(item.TotalAmount > 0 ? "table-light" : "")">
+                    <td class="text-center">
+                        @if (item.DuesMonth > 0 && item.DuesYear > 0)
+                        {
+                            <span class="badge bg-secondary">@item.DuesMonth / @item.DuesYear</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">Belirtilmemiş</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.TotalAmount > 0)
+                        {
+                            <i class="fa fa-arrow-right text-danger me-1 small"></i>
+                            <span class="fw-bold text-dark">Aidat Tanımlandı</span>
+                        }
+                        else
+                        {
+                            <i class="fa fa-check-circle text-success me-1 small"></i>
+                            <span class="fw-bold text-success">Ödeme Yapıldı</span>
+                        }
+                        <br />
+                        <small class="text-muted">@item.Description</small>
+                    </td>
+                    @* DÖNEM BORCU: Artık her satırda o ayın ana borcu yazar *@
+                    <td class="text-end fw-bold text-danger">
+                        @displayDebt.ToString("C2")
+                    </td>
+                    <td class="text-end fw-bold text-success">
+                        @(item.PaidAmount > 0 ? item.PaidAmount.ToString("C2") : "0,00 ₺")
+                    </td>
+                    <td class="text-center small">
+                        <span class="text-dark d-block">
+                            @(item.PaidAmount > 0 && item.PaymentDate.HasValue
+                                ? item.PaymentDate.Value.ToString("dd.MM.yyyy")
+                                : item.DueDate.ToString("dd.MM.yyyy"))
+                        </span>
+                        <span class="text-muted" style="font-size:9px">
+                            @(item.TotalAmount > 0 ? "Tahakkuk" : "Tahsilat")
+                        </span>
+                    </td>
+                </tr>
+            }
+        </tbody>
+        <tfoot class="table-light text-nowrap">
+            <tr>
+                <td colspan="2" class="text-end fw-bold">Genel Toplam:</td>
+                <td class="text-end fw-bold text-danger">@Model.Sum(x => x.TotalAmount).ToString("C2")</td>
+                <td class="text-end fw-bold text-success">@Model.Sum(x => x.PaidAmount).ToString("C2")</td>
+                <td class="text-center fw-bold bg-warning-subtle">
+                    Borç: @((Model.Sum(x => x.TotalAmount) - Model.Sum(x => x.PaidAmount)).ToString("C2"))
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+

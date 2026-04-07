@@ -1,0 +1,34 @@
+﻿@{
+    ViewData["Title"] = "403 - Yetkisiz Erişim";
+}
+
+<div class="container text-center" style="margin-top: 8%; margin-bottom: 8%;">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="mb-4">
+                <div class="position-relative d-inline-block">
+                    <i class="fa-solid fa-building-shield text-danger" style="font-size: 120px;"></i>
+                    <i class="fa-solid fa-hand text-white position-absolute top-50 start-50 translate-middle" style="font-size: 40px;"></i>
+                </div>
+            </div>
+            <h1 class="display-4 fw-bold text-danger">Giriş Engellendi!</h1>
+            <h2 class="fw-bold mb-4">Bu Kata Çıkma Yetkiniz Yok.</h2>
+            <p class="lead text-muted mb-5">
+                Burası sadece **Yönetici (Admin)** erişimine açık bir alandır.
+                Lütfen yetkili bir hesapla giriş yapın veya kendi dairenize geri dönün.
+            </p>
+            <div class="card bg-light border-0 p-4 mb-5 shadow-sm">
+                <p class="mb-0 small text-secondary">
+                    <i class="fa fa-info-circle me-1"></i>
+                    IP adresiniz ve erişim talebiniz güvenlik amacıyla kaydedilmiş olabilir (Şaka şaka, ama yine de girme kanka).
+                </p>
+            </div>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/" class="btn btn-outline-dark btn-lg px-4 shadow-sm">Siteye Dön</a>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-danger btn-lg px-4 shadow-sm">
+                    <i class="fa fa-lock-open me-2"></i>Admin Girişi
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

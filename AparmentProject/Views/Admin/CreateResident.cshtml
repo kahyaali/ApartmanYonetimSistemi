@@ -1,0 +1,102 @@
+﻿@model Resident
+
+<div class="container mt-4">
+    <div class="col-md-8 mx-auto">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white d-flex align-items-center">
+                <h5 class="mb-0"><i class="fa fa-user-plus me-2"></i>Yeni Sakin Kaydı</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="CreateResident" method="post">
+                    
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    @* İSİM VE EMAIL *@
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FullName" class="form-label fw-bold">Sakin Ad Soyad</label>
+                            <input asp-for="FullName" class="form-control" placeholder="Örn: Ahmet Yılmaz" required />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label fw-bold">E-Posta Adresi</label>
+                            <input asp-for="Email" type="email" class="form-control" placeholder="ahmet@örnek.com" required />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    @* TELEFON *@
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="PhoneNumber" class="form-label fw-bold">Telefon Numarası</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted">+90</span>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="5xx1234567" required />
+                            </div>
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    @* KONUM BİLGİLERİ (BLOK - KAT - DAİRE) *@
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Block" class="form-label fw-bold">Blok Adı</label>
+                            <input asp-for="Block" class="form-control" placeholder="Örn: A Blok" required />
+                            <span asp-validation-for="Block" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Floor" class="form-label fw-bold">Bulunduğu Kat</label>
+                            <input asp-for="Floor" type="number" class="form-control" placeholder="Örn: 3" required />
+                            <span asp-validation-for="Floor" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="ApartmentNumber" class="form-label fw-bold">Daire No</label>
+                            <input asp-for="ApartmentNumber" type="number" class="form-control" placeholder="Örn: 12" required />
+                            <span asp-validation-for="ApartmentNumber" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    @* TARİH VE DURUM *@
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="MoveInDate" class="form-label fw-bold">Taşınma Tarihi</label>
+                            <input asp-for="MoveInDate" type="date" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                            <span asp-validation-for="MoveInDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                                <label class="form-check-label fw-bold" for="IsActive">Aktif Sakin mi?</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* AÇIKLAMA *@
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold">Notlar / Açıklama</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Sakin hakkında ek bilgiler..."></textarea>
+                    </div>
+
+                    <hr />
+
+                    @* BUTONLAR *@
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-bold flex-grow-1">
+                            <i class="fa fa-save me-1"></i> Sakini Kaydet
+                        </button>
+                        <a asp-action="ResidentList" class="btn btn-outline-secondary px-4">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+}

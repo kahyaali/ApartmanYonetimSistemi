@@ -1,0 +1,125 @@
+﻿@model List<Ticket>
+
+<div class="container mt-4">
+    @* --- Üst Başlık ve Yeni Ekle --- *@
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="text-primary fw-bold"><i class="fa fa-tools me-2"></i>Arıza Bildirimlerim</h3>
+        <a asp-action="CreateTicket" class="btn btn-success shadow-sm px-4">
+            <i class="fa fa-plus me-1"></i> Yeni Arıza Bildir
+        </a>
+    </div>
+
+    @* --- FİLTRELEME PANELİ --- *@
+    <div class="card border-0 shadow-sm mb-4 bg-light">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="fa fa-search text-muted"></i></span>
+                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Talep ara..." onkeyup="filterTickets()">
+                    </div>
+                </div>
+                <div class="col-md-8 text-md-end">
+                    <div class="btn-group shadow-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary active filter-btn" onclick="filterStatus('all', this)">Hepsi</button>
+                        <button type="button" class="btn btn-outline-warning filter-btn" onclick="filterStatus('0', this)">Beklemede</button>
+                        <button type="button" class="btn btn-outline-info filter-btn" onclick="filterStatus('1', this)">İşlemde</button>
+                        <button type="button" class="btn btn-outline-success filter-btn" onclick="filterStatus('2', this)">Tamamlandı</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* --- BİLET LİSTESİ --- *@
+    <div class="row" id="ticketContainer">
+        @if (Model == null || !Model.Any())
+        {
+            <div class="col-12 text-center py-5 bg-white rounded shadow-sm border">
+                <i class="fa fa-clipboard-check fa-4x text-light mb-3"></i>
+                <p class="text-muted fs-5">Henüz bir arıza bildirimi yapmadınız.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var item in Model)
+            {
+                <div class="col-md-6 mb-4 ticket-card" data-status="@item.Status">
+                    <div class="card h-100 shadow-sm border-0 border-start border-4 @(item.Status == 0 ? "border-warning" : (item.Status == 1 ? "border-info" : "border-success"))">
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="fw-bold text-dark mb-0 card-title-text">@item.Title</h5>
+                                <span class="badge @(item.Status == 0 ? "bg-warning text-dark" : (item.Status == 1 ? "bg-info" : "bg-success")) px-3 py-2">
+                                    @(item.Status == 0 ? "Beklemede" : (item.Status == 1 ? "İşlemde" : "Tamamlandı"))
+                                </span>
+                            </div>
+                            <p class="text-muted small mb-3 card-desc-text">@item.Description</p>
+                            <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
+                                <span class="text-secondary small"><i class="fa fa-calendar-alt me-1"></i> @item.CreatedDate.ToString("dd MMM yyyy")</span>
+                                <div class="btn-group">
+                                    @if (item.Status == 0)
+                                    {
+                                        <a asp-action="EditTicket" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary"><i class="fa fa-edit"></i></a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger ms-1" onclick="confirmDelete(@item.Id)"><i class="fa fa-trash"></i></button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function () {
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <text>
+                Swal.fire({ icon: 'success', title: 'Başarılı!', text: '@Html.Raw(TempData["SuccessMessage"])', confirmButtonText: 'Tamam' });
+            </text>
+        }
+        });
+
+        function filterTickets() {
+        let input = document.getElementById('searchInput').value.toLowerCase();
+        let cards = document.getElementsByClassName('ticket-card');
+        for (let card of cards) {
+        let title = card.querySelector('.card-title-text').innerText.toLowerCase();
+        let desc = card.querySelector('.card-desc-text').innerText.toLowerCase();
+        card.style.display = (title.includes(input) || desc.includes(input)) ? "" : "none";
+        }
+        }
+
+        function filterStatus(status, btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        let cards = document.getElementsByClassName('ticket-card');
+        for (let card of cards) {
+        if (status === 'all' || card.getAttribute('data-status') === status) {
+        card.style.display = "";
+        } else {
+        card.style.display = "none";
+        }
+        }
+        }
+
+        function confirmDelete(id) {
+        Swal.fire({
+        title: 'Emin misiniz?',
+        text: "Bu bildirim silinecektir!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Evet, sil!',
+        cancelButtonText: 'Vazgeç'
+        }).then((result) => {
+        if (result.isConfirmed) {
+        window.location.href = '/Resident/DeleteTicket/' + id;
+        }
+        })
+        }
+    </script>
+}

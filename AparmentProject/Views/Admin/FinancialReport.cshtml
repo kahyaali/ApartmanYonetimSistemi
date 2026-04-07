@@ -1,0 +1,166 @@
+﻿
+
+@model dynamic
+@{
+    ViewData["Title"] = "Mali Durum Raporu";
+}
+
+<div id="printArea" class="p-5 bg-white shadow-lg mx-auto my-4 rounded-3 border-0" style="max-width: 1000px;">
+    
+    <div class="d-flex justify-content-between align-items-center mb-5 border-bottom pb-4">
+        <div>
+            <h1 class="display-5 fw-bold text-dark mb-0">MALİ DURUM RAPORU</h1>
+            <p class="text-secondary mb-0"><i class="fa fa-building me-2"></i>Apartman Yönetim Sistemi • Finansal Özet</p>
+        </div>
+        <div class="text-end">
+            <div class="p-3 bg-light rounded-3 shadow-sm">
+                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">Rapor Tarihi</small>
+                <span class="fw-bold text-primary">@DateTime.Now.ToString("dd MMMM yyyy")</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-5">
+        <div class="col-md-4">
+            <div class="p-4 border-0 rounded-3 bg-success bg-opacity-10 text-center shadow-sm">
+                <i class="fa fa-arrow-trend-up text-success mb-2 fs-4"></i>
+                <small class="text-success fw-bold d-block text-uppercase">Toplam Gelir</small>
+                <h3 class="fw-bold text-success mt-1 mb-0">@Model.TotalIn.ToString("C2")</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-4 border-0 rounded-3 bg-danger bg-opacity-10 text-center shadow-sm">
+                <i class="fa fa-arrow-trend-down text-danger mb-2 fs-4"></i>
+                <small class="text-danger fw-bold d-block text-uppercase">Toplam Gider</small>
+                <h3 class="fw-bold text-danger mt-1 mb-0">@Model.TotalOut.ToString("C2")</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            @{
+                decimal netBalance = Model.TotalIn - Model.TotalOut;
+                string balanceClass = netBalance >= 0 ? "primary" : "warning";
+            }
+            <div class="p-4 border-0 rounded-3 bg-@balanceClass bg-opacity-10 text-center shadow-sm border-start border-@balanceClass border-5">
+                <i class="fa fa-vault text-@balanceClass mb-2 fs-4"></i>
+                <small class="text-@balanceClass fw-bold d-block text-uppercase">Net Kasa Durumu</small>
+                <h3 class="fw-bold text-@balanceClass mt-1 mb-0">@netBalance.ToString("C2")</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mb-5">
+            <h5 class="fw-bold text-uppercase text-success border-bottom pb-2 mb-3">
+                <i class="fa fa-plus-circle me-2"></i>Gelir Detayları
+            </h5>
+            <table class="table table-hover border">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 75%">Açıklama / Kaynak</th>
+                        <th class="text-end">Tutar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Incomes)
+                    {
+                        <tr>
+                            <td><i class="fa fa-tag text-muted me-2 small"></i>@item.Source</td>
+                            <td class="text-end fw-bold text-success">@item.Amount.ToString("C2")</td>
+                        </tr>
+                    }
+                    @foreach (var item in Model.Dues)
+                    {
+                        <tr>
+                            <td><i class="fa fa-user text-muted me-2 small"></i>Aidat Tahsilatı: @item.ResidentFullName</td>
+                            <td class="text-end fw-bold text-success">@item.PaidAmount.ToString("C2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="col-12 mb-5">
+            <h5 class="fw-bold text-uppercase text-danger border-bottom pb-2 mb-3">
+                <i class="fa fa-minus-circle me-2"></i>Gider Detayları
+            </h5>
+            <table class="table table-hover border">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 75%">Harcama Kalemi / Açıklama</th>
+                        <th class="text-end">Tutar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Expenses)
+                    {
+                        <tr>
+                            <td><i class="fa fa-receipt text-muted me-2 small"></i>@item.Description</td>
+                            <td class="text-end fw-bold text-danger">-@item.Amount.ToString("C2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row mt-4 pt-5 align-items-end">
+        <div class="col-7">
+            <div class="alert alert-light border-0 p-0 small text-muted">
+                <p class="mb-1"><strong>Not:</strong> Bu rapor, veritabanındaki güncel kayıtlara istinaden dijital olarak oluşturulmuştur.</p>
+                <p class="mb-0">Dijital İmza Kodu: @Guid.NewGuid().ToString().Substring(0, 8).ToUpper()</p>
+            </div>
+        </div>
+        <div class="col-5 text-end">
+            <div style="border-top: 2px solid #333; display: inline-block; min-width: 200px; padding-top: 5px;">
+                <p class="fw-bold mb-0">Yönetim Onayı / İmza</p>
+                <small class="text-muted">Kaşe</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-4 no-print mb-5">
+    <button onclick="window.print()" class="btn btn-dark btn-lg px-5 rounded-pill shadow-sm">
+        <i class="fa-solid fa-print me-2"></i>PDF / Yazdır
+    </button>
+    <a href="javascript:history.back()" class="btn btn-outline-secondary btn-lg px-4 rounded-pill ms-2">
+        <i class="fa fa-arrow-left me-2"></i>Geri Dön
+    </a>
+</div>
+
+<style>
+    /* Ekran Görüntüsü İçin Arkaplan */
+    body { background-color: #f0f2f5; }
+
+    /* YAZDIRMA AYARLARI */
+    @@media print {
+        header, nav, .navbar, .no-print, .btn, footer, #sidebar {
+            display: none !important;
+        }
+        body { background-color: white !important; margin: 0; padding: 0; }
+        .container { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+        
+        #printArea {
+            box-shadow: none !important;
+            border: none !important;
+            margin: 0 !important;
+            padding: 10mm !important;
+            width: 100% !important;
+        }
+
+        .bg-success, .bg-danger, .bg-primary, .bg-warning {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        
+        .table-light {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+        }
+    }
+
+    /* Tablo ve Kart Güzelleştirmeleri */
+    .table th { font-size: 0.85rem; letter-spacing: 0.5px; }
+    .table td { padding: 0.75rem; vertical-align: middle; }
+    .shadow-sm { box-shadow: 0 .125rem .25rem rgba(0,0,0,.075)!important; }
+</style>

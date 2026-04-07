@@ -1,0 +1,141 @@
+﻿@model List<AparmentProject.Models.IncomeCategory>
+
+@{
+    ViewData["Title"] = "Gelir Kategorileri";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card shadow border-0 text-dark">
+                <div class="card-header bg-primary text-white py-3">
+                    <h6 class="mb-0 fw-bold"><i class="fa fa-plus-circle me-2"></i>Yeni Kaynak Ekle</h6>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="CreateCategory" method="post">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">KATEGORİ ADI</label>
+                            <input type="text" name="Name" class="form-control border-primary shadow-sm" placeholder="Örn: Reklam Geliri" required />
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm">
+                            <i class="fa fa-save me-1"></i> Kaydet
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <a asp-action="IncomeList" class="btn btn-link text-decoration-none text-muted p-0">
+                    <i class="fa fa-arrow-left me-1"></i> Gelir Listesine Dön
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow border-0 text-dark">
+                <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold">Tanımlı Gelir Kaynakları</h6>
+                    <span class="badge bg-info text-dark">@Model.Count Adet</span>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light text-uppercase">
+                            <tr>
+                                <th class="ps-4" style="font-size:0.8rem">Tanım</th>
+                                <th class="text-center" style="font-size:0.8rem">Durum</th>
+                                <th class="text-end pe-4" style="font-size:0.8rem">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var cat in Model)
+                            {
+                                <tr id="row_@cat.Id" class="@(cat.IsActive ? "" : "table-light text-muted")">
+                                    <td class="ps-4 fw-bold">
+                                        <i class="fa fa-tag me-2 @(cat.IsActive ? "text-primary" : "text-secondary")"></i>
+                                        @cat.Name
+                                    </td>
+                                    <td class="text-center">
+                                        @if (cat.IsActive)
+                                        {
+                                            <span class="badge bg-success small">Aktif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary small">Pasif</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        @if (cat.Name != "Aidat Ödemesi")
+                                        {
+                                            <div class="btn-group shadow-sm">
+                                                @* DURUM DEĞİŞTİRME BUTONU *@
+                                                <button onclick="toggleStatus(@cat.Id)" class="btn btn-sm btn-outline-info border-0" title="@(cat.IsActive ? "Pasife Al" : "Aktife Al")">
+                                                    <i class="fa @(cat.IsActive ? "fa-eye-slash" : "fa-eye")"></i>
+                                                </button>
+
+                                                <a asp-action="EditCategory" asp-route-id="@cat.Id" class="btn btn-sm btn-outline-warning border-0" title="Düzenle">
+                                                    <i class="fa fa-edit"></i>
+                                                </a>
+
+                                                <button onclick="deleteCategory(@cat.Id)" class="btn btn-sm btn-outline-danger border-0" title="Sil">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-muted fw-normal border">Sistem</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // DURUM DEĞİŞTİRME (AKTİF/PASİF)
+        function toggleStatus(id) {
+        $.post('/Finance/ToggleCategoryStatus/' + id, function (data) {
+        if (data.success) {
+        location.reload(); // Durum değişikliğini yansıtmak için sayfayı yenile kanka
+        } else {
+        Swal.fire('Hata!', data.message, 'error');
+        }
+        });
+        }
+
+        // SİLME İŞLEMİ
+        function deleteCategory(id) {
+        Swal.fire({
+        title: 'Emin misiniz?',
+        text: "Eğer bu kategoriye bağlı kayıtlar varsa sistem sildirmez!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Evet, Sil!',
+        cancelButtonText: 'Vazgeç'
+        }).then((result) => {
+        if (result.isConfirmed) {
+        $.post('/Finance/DeleteCategory/' + id, function (data) {
+        if (data.success) {
+        Swal.fire('Başarılı!', data.message, 'success').then(() => {
+        $('#row_' + id).fadeOut();
+        });
+        } else {
+        // Burada ilişki hatası (Income var uyarısı) dönecek kanka
+        Swal.fire('Hata!', data.message, 'error');
+        }
+        });
+        }
+        });
+        }
+    </script>
+}

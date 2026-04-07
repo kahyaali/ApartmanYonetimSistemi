@@ -1,0 +1,50 @@
+﻿@model Resident
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            <h5><i class="fa fa-user-plus me-2"></i>Yeni Sakin Ekle</h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="CreateResident" method="post">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Ad Soyad</label>
+                        <input asp-for="FullName" class="form-control" placeholder="Örn: Ahmet Yılmaz" />
+                        <span asp-validation-for="FullName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>E-posta</label>
+                        <input asp-for="Email" class="form-control" placeholder="ahmet@mail.com" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label>Daire No</label>
+                        <input asp-for="ApartmentNumber" type="number" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label>Taşınma Tarihi</label>
+                        <input asp-for="MoveInDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label>Durum</label>
+                        <select asp-for="IsActive" class="form-control">
+                            <option value="true">Aktif Oturuyor</option>
+                            <option value="false">Ayrıldı</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label>Açıklama / Not</label>
+                    <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success">Kaydet</button>
+                    <a asp-action="ResidentList" class="btn btn-secondary">Listeye Dön</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

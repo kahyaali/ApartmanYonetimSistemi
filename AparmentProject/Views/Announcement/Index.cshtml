@@ -1,0 +1,98 @@
+﻿@model List<Announcement>
+
+<div class="card shadow border-0 mt-4">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fa fa-bullhorn me-2"></i>Duyuru Yönetimi</h5>
+        <a asp-action="Create" class="btn btn-light btn-sm text-primary fw-bold">
+            <i class="fa fa-plus"></i> Yeni Duyuru Yayınla
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="annTable" class="table table-hover align-middle w-100">
+                <thead class="table-light">
+                    <tr>
+                        <th>Başlık</th>
+                        <th>İçerik Özeti</th>
+                        <th>Ek Açıklama</th>
+                        <th>Yayın Tarihi</th>
+                        <th class="text-center">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold text-primary">@item.Title</td>
+                            <td>
+                                @(item.Content?.Length > 40 ? item.Content.Substring(0, 40) + "..." : item.Content)
+                            </td>
+                            <td class="text-muted small">
+                                @(string.IsNullOrEmpty(item.Description) ? "-" : item.Description)
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    <i class="fa fa-calendar-alt me-1 text-secondary"></i>
+                                    @item.Date.ToString("dd.MM.yyyy HH:mm")
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group">
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning shadow-sm" title="Düzenle">
+                                        <i class="fa fa-edit"></i> <span class="d-none d-md-inline">Düzenle</span>
+                                    </a>
+                                    <button type="button" onclick="deleteAnn(@item.Id, '@item.Title')" class="btn btn-sm btn-danger shadow-sm" title="Sil">
+                                        <i class="fa fa-trash"></i> <span class="d-none d-md-inline">Sil</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+        if ($.fn.DataTable) {
+        $('#annTable').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/tr.json' },
+        order: [[3, 'desc']] // En yeni duyuruyu en üstte gösterir
+        });
+        }
+        });
+
+        function deleteAnn(id, title) {
+        Swal.fire({
+        title: 'Emin misiniz?',
+        text: title + " başlıklı duyuru kalıcı olarak silinecek!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Evet, sil!',
+        cancelButtonText: 'Vazgeç'
+        }).then((result) => {
+        if (result.isConfirmed) {
+        $.ajax({
+        url: '/Announcement/Delete/' + id,
+        type: 'POST',
+        success: function(data) {
+        if(data.success) {
+        Swal.fire('Silindi!', data.message, 'success').then(() => {
+        location.reload();
+        });
+        } else {
+        Swal.fire('Hata!', 'Silme işlemi başarısız.', 'error');
+        }
+        }
+        });
+        }
+        });
+        }
+    </script>
+}

@@ -1,0 +1,109 @@
+﻿@model Resident
+
+<div class="container mt-4">
+    <div class="col-md-8 mx-auto">
+        <div class="card shadow border-warning">
+            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fa fa-user-edit me-2"></i>Sakin Bilgilerini Güncelle</h5>
+                <span class="badge bg-dark">ID: @Model.Id</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="EditResident" method="post">
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Ad Soyad</label>
+                            <input asp-for="FullName" class="form-control" placeholder="Ad Soyad giriniz" />
+                            <span asp-validation-for="FullName" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">E-posta Adresi</label>
+                            <input asp-for="Email" type="email" class="form-control" placeholder="ornek@mail.com" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    @* --- TELEFON NUMARASI ALANI --- *@
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label fw-bold">Telefon Numarası</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="fa fa-phone me-1"></i> +90</span>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="5xx1234567" />
+                            </div>
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            <small class="text-muted">Başında 0 olmadan 10 hane olarak giriniz.</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Daire Numarası</label>
+                            <input asp-for="ApartmentNumber" type="number" class="form-control" />
+                            <span asp-validation-for="ApartmentNumber" class="text-danger"></span>
+                        </div>
+                        <div class="row">
+                            @* BLOK ADI *@
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Blok Adı</label>
+                                <input asp-for="Block" class="form-control" placeholder="Örn: A Blok" />
+                                <span asp-validation-for="Block" class="text-danger"></span>
+                            </div>
+
+                            @* KAT BİLGİSİ *@
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Bulunduğu Kat</label>
+                                <input asp-for="Floor" type="number" class="form-control" />
+                                <span asp-validation-for="Floor" class="text-danger"></span>
+                            </div>
+
+                            @* DAİRE NUMARASI *@
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Daire Numarası</label>
+                                <input asp-for="ApartmentNumber" type="number" class="form-control" />
+                                <span asp-validation-for="ApartmentNumber" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Binaya Taşınış Tarihi</label>
+                            <input asp-for="MoveInDate" type="date" class="form-control" />
+                            <span asp-validation-for="MoveInDate" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Binadan Ayrılış Tarihi</label>
+                            <input asp-for="MoveOutDate" type="date" class="form-control" />
+                            <small class="text-muted text-xs">Hala oturuyorsa boş bırakın.</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Durum (Aktiflik)</label>
+                            <select asp-for="IsActive" class="form-select">
+                                <option value="true">Aktif (Binada Oturuyor)</option>
+                                <option value="false">Pasif (Binadan Ayrıldı)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Açıklama</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Sakin hakkında notlar..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <hr />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-warning fw-bold flex-grow-1">
+                            <i class="fa fa-save me-1"></i> Değişiklikleri Kaydet
+                        </button>
+                        <a asp-action="ResidentList" class="btn btn-secondary">
+                            <i class="fa fa-arrow-left me-1"></i> Listeye Dön
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

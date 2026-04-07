@@ -1,0 +1,317 @@
+﻿@model List<AparmentProject.Models.Dues>
+
+@{
+    int selectedYear = ViewBag.SelectedYear;
+    int selectedMonth = ViewBag.SelectedMonth;
+    int? selectedResidentId = ViewBag.SelectedResidentId;
+    
+    string currentMonthName = selectedMonth > 0
+        ? System.Globalization.CultureInfo.GetCultureInfo("tr-TR").DateTimeFormat.GetMonthName(selectedMonth)
+        : "Tüm Aylar";
+}
+
+<div class="container-fluid mt-4">
+    @* ÜST FİLTRE PANELİ *@
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body bg-light">
+            <form asp-action="DuesList" method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-muted">Sakin Seçin</label>
+                    <select name="residentId" class="form-select border-warning shadow-sm">
+                        <option value="">Tüm Sakinler</option>
+                        @foreach (var resident in (IEnumerable<SelectListItem>)ViewBag.Residents)
+                        {
+                            <!option value="@resident.Value" @(resident.Value == selectedResidentId?.ToString() ? "selected" : "")>@resident.Text</!option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold small text-muted">Yıl Seçin</label>
+                    <select name="year" class="form-select border-warning shadow-sm">
+                        @for (int i = DateTime.Now.Year; i >= DateTime.Now.Year - 5; i--)
+                        {
+                            <!option value="@i" @(i == selectedYear ? "selected" : "")>@i Yılı</!option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold small text-muted">Ay Seçin</label>
+                    <select name="month" class="form-select border-warning shadow-sm">
+                        <!option value="0" @(selectedMonth == 0 ? "selected" : "")>Tüm Aylar</!option>
+                        @for (int i = 1; i <= 12; i++)
+                        {
+                            var mName = System.Globalization.CultureInfo.GetCultureInfo("tr-TR").DateTimeFormat.GetMonthName(i);
+                            <!option value="@i" @(i == selectedMonth ? "selected" : "")>@mName</!option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-warning w-100 fw-bold shadow-sm">
+                        <i class="fa fa-search me-1"></i> Sorgula
+                    </button>
+                </div>
+                <div class="col-md-3 text-end">
+                    <div class="btn-group shadow-sm w-100">
+                        <button type="button" onclick="deleteSelectedDues()" class="btn btn-danger fw-bold">
+                            <i class="fa fa-trash-alt me-1"></i> Sil
+                        </button>
+                        <a asp-controller="Admin" asp-action="CreateDues" class="btn btn-dark fw-bold">
+                            <i class="fa fa-plus me-1"></i> Yeni Aidat
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* TABLO PANELİ *@
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow border-0" style="border-radius: 15px; overflow: hidden;">
+                <div class="card-header bg-dark text-white py-3">
+                    <h4 class="mb-0 fs-5">
+                        <i class="fa fa-file-invoice-dollar me-2 text-warning"></i>
+                        @($"{currentMonthName} {selectedYear} Dönemi İşlemleri")
+                    </h4>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive p-3">
+                        <table class="table table-hover align-middle mb-0 w-100" id="duesTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 40px;"><input type="checkbox" id="selectAll" class="form-check-input" /></th>
+                                    <th>Sakin / Açıklama</th>
+                                    <th>İşlem Tarihi</th>
+                                    <th>Aidat Tutarı</th>
+                                    <th>Ödenen</th>
+                                    <th>Kalan Borç</th>
+                                    <th>Durum</th>
+                                    <th class="text-center">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    var monthlyBalances = new Dictionary<int, decimal>();
+                                }
+
+                                @foreach (var item in Model.OrderBy(x => x.DueDate).ThenBy(x => x.Id))
+                                {
+                                    if (!monthlyBalances.ContainsKey(item.ResidentId)) { monthlyBalances[item.ResidentId] = 0; }
+                                    
+                                    var mainAmount = Model.FirstOrDefault(x => x.ResidentId == item.ResidentId && x.TotalAmount > 0)?.TotalAmount ?? 0;
+
+                                    monthlyBalances[item.ResidentId] += item.TotalAmount;
+                                    monthlyBalances[item.ResidentId] -= item.PaidAmount;
+                                    
+                                    decimal currentMonthlyBalance = monthlyBalances[item.ResidentId];
+
+                                    <tr>
+                                        <td><input type="checkbox" class="due-checkbox form-check-input" value="@item.Id" /></td>
+                                        <td>
+                                            <span class="fw-bold text-dark">@item.ResidentFullName</span> <br />
+                                            <small class="text-muted">@item.Description</small>
+                                        </td>
+                                        <td>@item.DueDate.ToString("dd.MM.yyyy")</td>
+                                        <td class="text-dark fw-bold">
+                                            @mainAmount.ToString("C2")
+                                        </td>
+                                        <td class="text-success fw-bold">
+                                            @(item.PaidAmount > 0 ? item.PaidAmount.ToString("C2") : "0,00 ₺")
+                                        </td>
+                                        <td class="fw-bold @(currentMonthlyBalance > 0 ? "text-danger" : "text-primary")">
+                                            @currentMonthlyBalance.ToString("C2")
+                                        </td>
+                                        <td>
+                                            @if (currentMonthlyBalance <= 0)
+                                            {
+                                                <span class="badge bg-success-subtle text-success rounded-pill px-3">
+                                                    <i class="fa fa-check me-1"></i> Kapandı
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger-subtle text-danger rounded-pill px-3">
+                                                    <i class="fa fa-clock me-1"></i> Borçlu
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="btn-group">
+                                                <button onclick="showResidentHistory(@item.ResidentId, '@item.ResidentFullName')" class="btn btn-sm btn-outline-info shadow-sm" title="Ödeme Geçmişi">
+                                                    <i class="fa fa-history"></i>
+                                                </button>
+
+                                                @if (currentMonthlyBalance > 0 && item.TotalAmount > 0)
+                                                {
+                                                    <button onclick="openPayModal(@item.Id, '@item.ResidentFullName', '@currentMonthlyBalance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)')" class="btn btn-sm btn-outline-success shadow-sm" title="Tahsilat Yap">
+                                                        <i class="fa fa-hand-holding-usd"></i>
+                                                    </button>
+                                                }
+                                                <a asp-action="EditDues" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning shadow-sm" title="Düzenle">
+                                                    <i class="fa fa-edit"></i>
+                                                </a>
+                                                <button onclick="deleteDuesConfirm(@item.Id)" class="btn btn-sm btn-outline-danger shadow-sm" title="Sil">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* SAKİN GEÇMİŞİ MODAL *@
+<div class="modal fade" id="historyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="historyTitle">Sakin Ödeme Detayları</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="historyBody">
+                <div class="text-center p-5">
+                    <div class="spinner-border text-info" role="status"></div>
+                    <p class="mt-2 text-muted">Hesap dökümü hazırlanıyor...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+        $('#selectAll').on('change', function() {
+        $('.due-checkbox').prop('checked', this.checked);
+        });
+        });
+
+        function showResidentHistory(residentId, residentName) {
+        $('#historyTitle').text(residentName + " - Detaylı Hesap Ekstresi");
+        $('#historyModal').modal('show');
+        $('#historyBody').html('<div class="text-center p-5"><div class="spinner-border text-info"></div><p class="mt-2">Yükleniyor...</p></div>');
+        $.get('/Admin/GetResidentDuesDetail?residentId=' + residentId, function (data) {
+        $('#historyBody').html(data);
+        });
+        }
+
+        function openPayModal(parentId, name, balanceRaw) {
+        let balance = parseFloat(balanceRaw);
+        let formattedBalance = balance.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + " ₺";
+
+        Swal.fire({
+        title: `<span class="text-success"><i class="fa fa-hand-holding-usd"></i> Tahsilat Yap</span>`,
+        html: `
+        <div class="text-center mb-3">
+        <div class="p-3 bg-light rounded-pill border d-inline-block px-4">
+        <span class="text-muted d-block small">Kalan Borç</span>
+        <span class="h4 mb-0 text-danger fw-bold">${formattedBalance}</span>
+        </div>
+        </div>
+        <div class="text-start px-3">
+        <label class="form-label fw-bold mb-1">Ödeme Yapılacak Tutar (TL)</label>
+        <div class="input-group mb-3">
+        <span class="input-group-text bg-success text-white">₺</span>
+        <input id="payAmount" type="text" class="form-control form-control-lg fw-bold"
+        value="${balance.toFixed(2).replace('.', ',')}"
+        onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 44 || event.charCode == 46">
+        </div>
+        <label class="form-label fw-bold mb-1">İşlem Açıklaması</label>
+        <input id="payDesc" type="text" class="form-control shadow-sm" placeholder="Açıklama" value="Aidat Tahsilatı">
+        </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Ödemeyi Tamamla',
+        cancelButtonText: 'Vazgeç',
+        confirmButtonColor: '#198754',
+        didOpen: () => {
+        const input = document.getElementById('payAmount');
+        input.focus();
+        input.select();
+        },
+        preConfirm: () => {
+        let rawVal = document.getElementById('payAmount').value.trim();
+                    
+        // NOKTA/VİRGÜL FIX:
+        // Eğer hem nokta hem virgül varsa (örn: 1.250,50), noktaları (binlik ayırıcı) sil, virgülü noktaya çevir.
+        // Sadece nokta varsa ve sayı 500.00 gibi kuruşluysa onu sayıya çevir.
+        let cleanVal = rawVal.replace(/\s/g, '').replace(',', '.');
+                    
+        // Eğer birden fazla nokta kaldıysa (binlik ayırıcılar), sadece sonuncuyu tut
+        if ((cleanVal.match(/\./g) || []).length > 1) {
+        let parts = cleanVal.split('.');
+        let decimals = parts.pop();
+        cleanVal = parts.join('') + '.' + decimals;
+        }
+
+        let finalAmount = parseFloat(cleanVal);
+        if (isNaN(finalAmount) || finalAmount <= 0) {
+        Swal.showValidationMessage('Lütfen geçerli bir tutar girin!');
+        return false;
+        }
+        return { amount: finalAmount.toString(), description: document.getElementById('payDesc').value.trim() }
+        }
+        }).then((r) => {
+        if(r.isConfirmed) {
+        $.post('/Admin/PayDues', {
+        parentId: parentId,
+        payAmount: r.value.amount,
+        description: r.value.description
+        }, function(res) {
+        if(res.success) {
+        Swal.fire({icon: 'success', title: 'Başarılı', timer: 1000, showConfirmButton: false})
+        .then(() => location.reload());
+        } else {
+        Swal.fire('Hata', res.message, 'error');
+        }
+        });
+        }
+        });
+        }
+
+        function deleteDuesConfirm(id) {
+        Swal.fire({
+        title: 'Emin misiniz?',
+        text: 'Bu işlem geri alınamaz!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Evet, Sil',
+        confirmButtonColor: '#dc3545'
+        }).then((r) => {
+        if (r.isConfirmed) $.post('/Admin/DeleteDues', { id: id }, (res) => { if(res.success) location.reload(); });
+        });
+        }
+
+        function deleteSelectedDues() {
+        var selectedIds = [];
+        $('.due-checkbox:checked').each(function() { selectedIds.push(parseInt($(this).val())); });
+        if (selectedIds.length === 0) return Swal.fire('Uyarı', 'Lütfen en az bir kayıt seçin.', 'info');
+                
+        Swal.fire({
+        title: 'Toplu Silme',
+        text: `${selectedIds.length} adet kayıt silinecek. Onaylıyor musunuz?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Hepsini Sil',
+        confirmButtonColor: '#dc3545'
+        }).then((r) => {
+        if(r.isConfirmed) {
+        $.ajax({
+        url: '/Admin/BulkDeleteDues',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(selectedIds),
+        success: (res) => { if (res.success) location.reload(); }
+        });
+        }
+        });
+        }
+    </script>
+}
